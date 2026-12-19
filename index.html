@@ -113,6 +113,7 @@
             <div class="panel-footer">
               <span id="character-count">0 / 5,000</span>
               <div class="panel-actions">
+                <button class="text-action" id="detect-language" type="button">Detect language</button>
                 <button class="text-action" id="dictate-button" type="button" aria-label="Dictate text using your microphone">🎙 Dictate</button>
                 <button class="text-action" id="clear-text" type="button">Clear text</button>
               </div>
@@ -196,7 +197,11 @@
       <section class="history-section" id="translation-history">
         <div class="history-heading">
           <div><span class="eyebrow">YOUR RECENT ACTIVITY</span><h2>Translation history</h2></div>
-          <button class="text-action" id="clear-history" type="button">Clear history</button>
+          <div class="history-tools">
+            <button class="text-action" id="show-favorites" type="button" aria-pressed="false">☆ Favorites</button>
+            <button class="text-action" id="export-history" type="button">Export</button>
+            <button class="text-action" id="clear-history" type="button">Clear history</button>
+          </div>
         </div>
         <div class="history-list" id="history-list"><p class="history-empty">Your completed translations will be saved on this device.</p></div>
       </section>
