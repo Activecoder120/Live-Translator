@@ -12,6 +12,9 @@ const speakButton = document.querySelector("#speak-translation");
 const translatedText = document.querySelector("#translated-text");
 const statusMessage = document.querySelector("#status-message");
 const dictateButton = document.querySelector("#dictate-button");
+const detectLanguageButton = document.querySelector("#detect-language");
+const showFavoritesButton = document.querySelector("#show-favorites");
+const exportHistoryButton = document.querySelector("#export-history");
 const textModeButton = document.querySelector("#text-mode-button");
 const voiceModeButton = document.querySelector("#voice-mode-button");
 const voiceModePanel = document.querySelector("#voice-mode-panel");
@@ -60,6 +63,9 @@ initializeTheme();
 const translationApi = "https://api.mymemory.translated.net/get";
 const maxChunkBytes = 450;
 const historyStorageKey = "lingua-translation-history";
+const favoritesStorageKey = "lingua-favorite-translations";
+let favoriteIds = loadFavorites();
+let showingFavorites = false;
 const maxHistoryItems = 30;
 
 const languageCodes = {
@@ -260,6 +266,111 @@ function loadHistory() {
   }
 }
 
+function loadFavorites() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(favoritesStorageKey) || "[]");
+    return new Set(Array.isArray(saved) ? saved.filter(id => typeof id === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function persistFavorites() {
+  try {
+    localStorage.setItem(favoritesStorageKey, JSON.stringify([...favoriteIds]));
+  } catch {
+    statusMessage.textContent = "Browser storage is unavailable.";
+  }
+}
+
+function toggleFavorite(itemId) {
+  if (favoriteIds.has(itemId)) favoriteIds.delete(itemId);
+  else favoriteIds.add(itemId);
+  persistFavorites();
+  renderHistory();
+}
+
+function exportHistory() {
+  const items = showingFavorites
+    ? currentHistory.filter(item => favoriteIds.has(item.id))
+    : currentHistory;
+  if (!items.length) {
+    statusMessage.textContent = showingFavorites
+      ? "There are no favorite translations to export."
+      : "There is no translation history to export.";
+    return;
+  }
+
+  const content = items.map(item => [
+    `${languageName(item.source)} → ${languageName(item.target)}`,
+    `Date: ${item.createdAt ? new Date(item.createdAt).toLocaleString() : "Unknown"}`,
+    `Original: ${item.input}`,
+    `Translation: ${item.output}`
+  ].join("\n")).join("\n\n------------------------------\n\n");
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = showingFavorites ? "lingua-favorites.txt" : "lingua-translation-history.txt";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  statusMessage.textContent = "Your translations have been exported as a text file.";
+}
+
+async function detectSourceLanguage() {
+  const text = sourceText.value.trim();
+  if (text.length < 12) {
+    statusMessage.textContent = "Enter a longer sentence for more reliable language detection.";
+    return;
+  }
+  if (!("LanguageDetector" in self) || typeof LanguageDetector.create !== "function") {
+    statusMessage.textContent = "Automatic detection is not supported in this browser. Try desktop Chrome 138 or newer.";
+    return;
+  }
+
+  detectLanguageButton.disabled = true;
+  const originalLabel = detectLanguageButton.textContent;
+  detectLanguageButton.textContent = "Detecting…";
+  statusMessage.textContent = "Detecting language on this device…";
+  let detector;
+  try {
+    const availability = await LanguageDetector.availability();
+    if (availability === "unavailable") {
+      throw new Error("The on-device language model is unavailable on this device.");
+    }
+    detector = await LanguageDetector.create({
+      monitor(monitor) {
+        monitor.addEventListener("downloadprogress", event => {
+          statusMessage.textContent = `Downloading language detection model… ${Math.round(event.loaded * 100)}%`;
+        });
+      }
+    });
+    const predictions = await detector.detect(text);
+    const best = predictions?.[0];
+    const detectedCode = best?.detectedLanguage?.toLowerCase().split("-")[0];
+    const confidence = Number(best?.confidence || 0);
+    const supportedCodes = new Set([...sourceLanguage.options].map(option => option.value));
+    if (!detectedCode || !supportedCodes.has(detectedCode) || confidence < 0.5) {
+      throw new Error("I couldn't identify a supported language confidently. Try a longer, clearer sentence.");
+    }
+    sourceLanguage.value = detectedCode;
+    updateLanguageLabels();
+    if (sourceLanguage.value === targetLanguage.value) {
+      statusMessage.textContent = `Detected ${languageName(detectedCode)} (${Math.round(confidence * 100)}% confidence). Choose a different target language.`;
+    } else {
+      statusMessage.textContent = `Detected ${languageName(detectedCode)} (${Math.round(confidence * 100)}% confidence). Detection happened on this device.`;
+    }
+  } catch (error) {
+    statusMessage.textContent = error.message || "Language detection failed. Please try again.";
+  } finally {
+    detector?.destroy?.();
+    detectLanguageButton.disabled = false;
+    detectLanguageButton.textContent = originalLabel;
+  }
+}
+
 function persistHistory() {
   try {
     localStorage.setItem(historyStorageKey, JSON.stringify(currentHistory));
@@ -298,7 +409,19 @@ function renderHistory() {
     return;
   }
 
-  currentHistory.forEach(item => {
+  const visibleHistory = showingFavorites
+    ? currentHistory.filter(item => favoriteIds.has(item.id))
+    : currentHistory;
+
+  if (visibleHistory.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "history-empty";
+    empty.textContent = showingFavorites ? "You haven't saved any favorite translations yet." : "Your completed translations will be saved on this device.";
+    historyList.append(empty);
+    return;
+  }
+
+  visibleHistory.forEach(item => {
     const row = document.createElement("article");
     row.className = "history-item";
 
@@ -339,6 +462,14 @@ function renderHistory() {
     });
     main.append(languages, input, output);
 
+    const favoriteButton = document.createElement("button");
+    favoriteButton.className = "history-favorite";
+    favoriteButton.type = "button";
+    favoriteButton.textContent = favoriteIds.has(item.id) ? "★" : "☆";
+    favoriteButton.setAttribute("aria-label", favoriteIds.has(item.id) ? "Remove from favorites" : "Add to favorites");
+    favoriteButton.setAttribute("aria-pressed", String(favoriteIds.has(item.id)));
+    favoriteButton.addEventListener("click", () => toggleFavorite(item.id));
+
     const details = document.createElement("div");
     const time = document.createElement("span");
     time.className = "history-time";
@@ -355,7 +486,7 @@ function renderHistory() {
       renderHistory();
     });
 
-    details.append(time, deleteButton);
+    details.append(favoriteButton, time, deleteButton);
     row.append(main, details);
     historyList.append(row);
   });
@@ -713,6 +844,15 @@ function switchConversationSpeaker() {
     startConversationRecognition(session);
   }
 }
+
+detectLanguageButton.addEventListener("click", detectSourceLanguage);
+showFavoritesButton.addEventListener("click", () => {
+  showingFavorites = !showingFavorites;
+  showFavoritesButton.setAttribute("aria-pressed", String(showingFavorites));
+  showFavoritesButton.textContent = showingFavorites ? "★ All translations" : "☆ Favorites";
+  renderHistory();
+});
+exportHistoryButton.addEventListener("click", exportHistory);
 
 sourceLanguage.addEventListener("change", updateLanguageLabels);
 targetLanguage.addEventListener("change", updateLanguageLabels);
