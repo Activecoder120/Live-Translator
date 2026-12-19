@@ -26,6 +26,36 @@ const conversationLiveCaption = document.querySelector("#conversation-live-capti
 const liveSessionBadge = document.querySelector("#live-session-badge");
 const historyList = document.querySelector("#history-list");
 const clearHistoryButton = document.querySelector("#clear-history");
+const themeToggle = document.querySelector("#theme-toggle");
+const themeStorageKey = "lingua-theme";
+
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  document.documentElement.style.colorScheme = theme;
+  if (themeToggle) {
+    themeToggle.setAttribute("aria-pressed", String(isDark));
+    themeToggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+    themeToggle.querySelector(".theme-toggle-icon").textContent = isDark ? "☀" : "☾";
+    themeToggle.querySelector(".theme-toggle-label").textContent = isDark ? "Light mode" : "Dark mode";
+  }
+}
+
+function initializeTheme() {
+  let savedTheme = null;
+  try { savedTheme = localStorage.getItem(themeStorageKey); } catch {}
+  const preferredTheme = window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  applyTheme(savedTheme === "dark" || savedTheme === "light" ? savedTheme : preferredTheme);
+}
+
+if (themeToggle) {
+  themeToggle.addEventListener("click", () => {
+    const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(nextTheme);
+    try { localStorage.setItem(themeStorageKey, nextTheme); } catch {}
+  });
+}
+initializeTheme();
 
 const translationApi = "https://api.mymemory.translated.net/get";
 const maxChunkBytes = 450;
