@@ -389,3 +389,162 @@ textarea:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Theme control */
+.topbar { gap: 18px; }
+.theme-toggle {
+  min-height: 40px; display: inline-flex; align-items: center; justify-content: center;
+  gap: 9px; padding: 0 13px; border: 1px solid var(--border);
+  border-radius: 10px; background: var(--surface); color: var(--text);
+  font-size: 12px; font-weight: 700; cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform .2s cubic-bezier(.2,.8,.2,1), background .2s, border-color .2s, box-shadow .2s;
+}
+.theme-toggle:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 5px 14px rgba(81,69,229,.12); }
+.theme-toggle:active { transform: translateY(0) scale(.97); }
+.theme-toggle-icon { display: grid; place-items: center; width: 19px; height: 19px; font-size: 17px; line-height: 1; }
+.theme-toggle-label { white-space: nowrap; }
+
+/* Clearer controls, stronger hit targets, and consistent micro-interactions. */
+button, .github-link { min-height: 40px; }
+.mode-tab { min-height: 36px; padding: 8px 14px; font-size: 12px; }
+.text-action { min-height: 36px; padding: 7px 9px; border-radius: 7px; font-size: 12px; }
+.text-action:hover:not(:disabled) { background: var(--accent-soft); }
+.history-delete { min-width: 36px; min-height: 36px; border-radius: 8px; font-size: 19px; }
+.conversation-stop { min-height: 40px; padding: 9px 15px; font-size: 11px; border-radius: 9px; }
+.swap-button { min-width: 40px; min-height: 40px; width: 40px; height: 40px; }
+.translate-button { min-height: 48px; padding: 14px 21px; border-radius: 10px; font-size: 13px; }
+.github-link { font-size: 12px; }
+button:not(:disabled) { transition-timing-function: cubic-bezier(.2,.8,.2,1); }
+button:active:not(:disabled) { transform: translateY(0) scale(.97); }
+button:disabled { cursor: not-allowed; }
+button:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .topbar { gap: 9px; }
+  .theme-toggle { min-width: 40px; padding: 0 10px; }
+  .theme-toggle-label { display: none; }
+}
+
+/* Dark palette: layered graphite surfaces, cool borders, readable text, violet focus. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0d12;
+  --surface: #121620;
+  --surface-soft: #171c28;
+  --surface-muted: #202635;
+  --border: #2b3342;
+  --border-strong: #3a4558;
+  --text: #edf0f7;
+  --muted: #a0a9ba;
+  --muted-soft: #778196;
+  --accent: #9b91ff;
+  --accent-hover: #b1aaff;
+  --accent-soft: #282442;
+  --mint: #48cba1;
+  --mint-soft: #17382f;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.22);
+  --shadow-card: 0 18px 48px rgba(0,0,0,.28), 0 2px 8px rgba(0,0,0,.18);
+  --shadow-float: 0 24px 70px rgba(0,0,0,.42);
+}
+html[data-theme="dark"] body {
+  background: radial-gradient(ellipse at 50% -28%, rgba(124,108,255,.14), transparent 44rem), var(--bg);
+}
+html[data-theme="dark"] .topbar { border-bottom-color: #252c39; }
+html[data-theme="dark"] .github-link,
+html[data-theme="dark"] .theme-toggle { background: #151a25; border-color: var(--border); color: var(--text); }
+html[data-theme="dark"] .github-link:hover,
+html[data-theme="dark"] .theme-toggle:hover { background: #202638; border-color: #655bd1; }
+html[data-theme="dark"] h1,
+html[data-theme="dark"] .voice-panel-heading h2,
+html[data-theme="dark"] .history-heading h2 { color: #f1f3fa; }
+html[data-theme="dark"] .hero-copy,
+html[data-theme="dark"] .voice-panel-heading p { color: #a2acbd; }
+html[data-theme="dark"] .eyebrow { color: #aaa1ff; }
+html[data-theme="dark"] .translator-card,
+html[data-theme="dark"] .voice-mode-panel { background: rgba(18,22,32,.96); border-color: #2a3241; }
+html[data-theme="dark"] .mode-label,
+html[data-theme="dark"] .panel-language,
+html[data-theme="dark"] .direction-card strong { color: #dce2ee; }
+html[data-theme="dark"] .mode-icon,
+html[data-theme="dark"] .welcome-icon { background: #292544; border-color: #41396d; color: #b0a8ff; }
+html[data-theme="dark"] .mode-switch { background: #0e121a; border-color: #2a3241; }
+html[data-theme="dark"] .mode-tab { color: #a0a9ba; }
+html[data-theme="dark"] .mode-tab:hover { color: #fff; }
+html[data-theme="dark"] .mode-tab.active { background: #292544; color: #c0baff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+html[data-theme="dark"] .language-select-wrap select {
+  background-color: #171d29; color: #e6eaf3; border-color: #30394a;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a0a9ba' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+html[data-theme="dark"] .language-select-wrap select:hover { background-color: #202738; border-color: #59647a; }
+html[data-theme="dark"] .swap-button { background: #171d29; border-color: #354056; color: #b0a8ff; }
+html[data-theme="dark"] .swap-button:hover { background: #292544; border-color: #766ce0; }
+html[data-theme="dark"] .text-panel { background: #141a25; border-color: #2b3444; }
+html[data-theme="dark"] .output-panel { background: linear-gradient(145deg,#1b1b30,#171d2c); border-color: #39345e; }
+html[data-theme="dark"] .panel-heading { color: #9aa5b8; }
+html[data-theme="dark"] textarea { color: #edf0f7; }
+html[data-theme="dark"] textarea::placeholder { color: #778196; }
+html[data-theme="dark"] .translated-text { color: #8993a7; }
+html[data-theme="dark"] .translated-text.has-translation { color: #f0f2f8; }
+html[data-theme="dark"] .panel-footer { color: #8993a7; }
+html[data-theme="dark"] .text-action { color: #c0c8d6; }
+html[data-theme="dark"] .text-action:hover:not(:disabled) { color: #c1baff; background: #292544; }
+html[data-theme="dark"] .text-action:disabled { color: #667084; }
+html[data-theme="dark"] .privacy-note { color: #a4afbf; }
+html[data-theme="dark"] .privacy-note svg { stroke: #48cba1; }
+html[data-theme="dark"] .translate-button { background: #7569e8; color: #fff; box-shadow: 0 4px 14px rgba(117,105,232,.22); }
+html[data-theme="dark"] .translate-button:hover:not(:disabled) { background: #8b80f5; box-shadow: 0 8px 22px rgba(117,105,232,.3); }
+html[data-theme="dark"] .status-message { color: #929db0; }
+html[data-theme="dark"] .voice-preview { background: linear-gradient(100deg,#142a27,#211e35); border-color: #2b4942; }
+html[data-theme="dark"] .voice-icon { background: #1c4036; color: #59d7ae; }
+html[data-theme="dark"] .voice-copy h2 { color: #edf0f7; }
+html[data-theme="dark"] .voice-copy p { color: #a3adbd; }
+html[data-theme="dark"] .roadmap-tag { background: #17352c; border-color: #285c49; color: #65d9b0; }
+html[data-theme="dark"] .live-session-badge { background: #171d29; border-color: #30394a; color: #aab4c5; }
+html[data-theme="dark"] .voice-mode-panel.is-listening .live-session-badge { background: #15352d; border-color: #285b49; color: #6fe0b8; }
+html[data-theme="dark"] .voice-mode-panel.is-speaking .live-session-badge { background: #292544; border-color: #494078; color: #c0baff; }
+html[data-theme="dark"] .direction-card { background: #171d29; border-color: #30394a; }
+html[data-theme="dark"] .direction-label { color: #9aa5b8; }
+html[data-theme="dark"] .target-direction { background: #201e35; border-color: #3d3763; }
+html[data-theme="dark"] .target-direction strong { color: #c1baff; }
+html[data-theme="dark"] .conversation-workspace { background: #0f141d; border-color: #2d3545; }
+html[data-theme="dark"] .conversation-log { scrollbar-color: #465168 transparent; }
+html[data-theme="dark"] .conversation-welcome strong { color: #e4e9f3; }
+html[data-theme="dark"] .conversation-welcome p { color: #929db0; }
+html[data-theme="dark"] .conversation-entry { background: #1b2230; border-color: #303a4c; }
+html[data-theme="dark"] .conversation-entry:nth-of-type(even) { background: #292544; border-color: #443d70; }
+html[data-theme="dark"] .conversation-entry .entry-meta { color: #b5acff; }
+html[data-theme="dark"] .conversation-entry p { color: #e6eaf3; }
+html[data-theme="dark"] .conversation-entry .entry-translation { border-top-color: #47406f; color: #62d6ad; }
+html[data-theme="dark"] .live-caption { background: #151b26; border-top-color: #2d3545; color: #a0aabd; }
+html[data-theme="dark"] .voice-orb { background: linear-gradient(145deg,#8d82ff,#6256d8); }
+html[data-theme="dark"] .voice-mode-panel.is-speaking .voice-orb { background: linear-gradient(145deg,#45d4a5,#208b6b); }
+html[data-theme="dark"] .conversation-stop { background: #1a202c; border-color: #364052; color: #d3d9e4; }
+html[data-theme="dark"] .conversation-stop:hover:not(:disabled) { background: #3a2028; border-color: #75414d; color: #ff9ca8; }
+html[data-theme="dark"] .conversation-status { color: #b0bac9; }
+html[data-theme="dark"] .voice-disclaimer { color: #8994a8; }
+html[data-theme="dark"] .history-item { background: #151b26; border-color: #2d3545; }
+html[data-theme="dark"] .history-item:hover { background: #1c2432; border-color: #665bd1; }
+html[data-theme="dark"] .history-source { color: #e1e6ef; }
+html[data-theme="dark"] .history-result { color: #62d6ad; }
+html[data-theme="dark"] .history-time { color: #8994a8; }
+html[data-theme="dark"] .history-delete { color: #9aa5b8; }
+html[data-theme="dark"] .history-delete:hover { color: #ff8795; background: #38202a; }
+html[data-theme="dark"] .history-empty { border-color: #384254; color: #929db0; }
+html[data-theme="dark"] .footer { color: #778196; }
+html[data-theme="dark"] .conversation-welcome { color: #e7ebf4; }
+html[data-theme="dark"] .voice-mode-panel.is-listening .caption-pulse { background: #48cba1; }
+html[data-theme="dark"] .status-dot { background: #48cba1; }
+html[data-theme="dark"] .coming-soon { color: #a0a9ba; }
+html[data-theme="dark"] .coming-soon span { background: #48cba1; }
+
+/* Motion stays purposeful and respects reduced-motion preferences. */
+@media (prefers-reduced-motion: no-preference) {
+  .translator-card, .voice-mode-panel, .history-item { transition: border-color .22s, box-shadow .22s, background .22s; }
+  .translator-card:hover, .voice-mode-panel:hover { box-shadow: var(--shadow-float); }
+  .history-item { transition: transform .18s, border-color .18s, background .18s; }
+  .history-item:hover { transform: translateY(-1px); }
+}
