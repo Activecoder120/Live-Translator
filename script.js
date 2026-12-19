@@ -110,6 +110,8 @@ async function translateText() {
   translateButton.querySelector("span").textContent = "Translating...";
   statusMessage.textContent = "Connecting to the translation service...";
   copyButton.disabled = true;
+  translatedText.textContent = "Translating...";
+  translatedText.classList.remove("has-translation");
 
   try {
     const chunks = splitIntoChunks(text);
@@ -130,6 +132,7 @@ async function translateText() {
     }
 
     translatedText.textContent = results.join("");
+    translatedText.classList.add("has-translation");
     copyButton.disabled = false;
     statusMessage.textContent = "Translation complete. Powered by MyMemory.";
   } catch (error) {
@@ -155,6 +158,7 @@ sourceText.addEventListener("input", updateInputState);
 clearButton.addEventListener("click", () => {
   sourceText.value = "";
   translatedText.textContent = "Your translation will appear here";
+  translatedText.classList.remove("has-translation");
   copyButton.disabled = true;
   statusMessage.textContent = "Ready to translate.";
   updateInputState();
