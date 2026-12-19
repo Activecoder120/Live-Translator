@@ -473,6 +473,7 @@ async function processConversationTurn(spoken, sourceCode, targetCode, session) 
     const translated = await translateTextValue(spoken, sourceCode, targetCode);
     if (!conversationActive || session !== conversationSession) return;
     appendConversationEntry(languageName(sourceCode), languageName(targetCode), spoken, translated);
+    saveHistory(sourceCode, targetCode, spoken, translated);
     conversationStatus.textContent = `Speaking in ${languageName(targetCode)}. Switch speakers when ready for the reply.`;
     conversationSpeaking = true;
     speakText(translated, targetCode, () => {
