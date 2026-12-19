@@ -536,20 +536,30 @@ function stopConversation() {
 
 function switchConversationSpeaker() {
   if (!conversationActive) return;
+  const previousRecognition = conversationRecognition;
+  conversationRecognition = null;
   conversationSession++;
-  if (conversationRecognition) {
-    conversationRecognition.onend = null;
-    conversationRecognition.stop();
-    conversationRecognition = null;
-  }
+  const session = conversationSession;
+
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   conversationProcessing = false;
   conversationSpeaking = false;
   conversationTurn = conversationTurn === "source" ? "target" : "source";
   updateConversationLabels();
-  const session = conversationSession;
   conversationStatus.textContent = `Switched. Listening in ${conversationTurn === "source" ? languageName(sourceLanguage.value) : languageName(targetLanguage.value)}.`;
-  startConversationRecognition(session);
+
+  if (previousRecognition) {
+    previousRecognition.onresult = null;
+    previousRecognition.onerror = null;
+    previousRecognition.onend = () => startConversationRecognition(session);
+    try {
+      previousRecognition.stop();
+    } catch {
+      startConversationRecognition(session);
+    }
+  } else {
+    startConversationRecognition(session);
+  }
 }
 
 sourceLanguage.addEventListener("change", updateLanguageLabels);
