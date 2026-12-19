@@ -461,7 +461,7 @@ function speechErrorMessage(error) {
 
 function startDictation() {
   if (!SpeechRecognition) {
-    statusMessage.textContent = "Speech recognition is not supported here. Try Chrome or Edge on a secure connection.";
+    statusMessage.textContent = "Speech recognition is not available in this browser. Try a recent desktop version of Firefox, Chrome, or Edge.";
     return;
   }
   if (dictationRecognition) {
@@ -544,7 +544,7 @@ function appendConversationEntry(sourceName, targetName, spoken, translated) {
 function startConversationRecognition(session) {
   if (!conversationActive || conversationProcessing || conversationSpeaking || session !== conversationSession) return;
   if (!SpeechRecognition) {
-    conversationStatus.textContent = "Speech recognition is unavailable. Try Chrome or Edge on a secure connection.";
+    conversationStatus.textContent = "Speech recognition is not available. Try a recent desktop version of Firefox, Chrome, or Edge.";
     stopConversation();
     return;
   }
@@ -649,7 +649,7 @@ function startConversation() {
     return;
   }
   if (!SpeechRecognition) {
-    conversationStatus.textContent = "Your browser does not support speech recognition. Try Chrome or Edge.";
+    conversationStatus.textContent = "Your browser does not support speech recognition. Try a recent desktop version of Firefox, Chrome, or Edge.";
     return;
   }
   conversationSession++;
