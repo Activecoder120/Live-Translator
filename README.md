@@ -18,7 +18,7 @@ Lingua is a browser-based text and voice translator. It includes typed translati
 
 Open `index.html` in a modern browser with an internet connection. Microphone access requires a secure context: use HTTPS or localhost. No build step is required.
 
-Chrome or Edge is recommended for speech recognition. Chrome desktop 138+ may also provide on-device translation for supported language pairs. Speech recognition is not supported by every browser, and available spoken voices depend on the operating system and browser.
+Recent desktop versions of Firefox (160+), Chrome, and Edge support speech recognition, though language availability varies. Firefox 160+ performs recognition on-device for around 40 languages. Chrome desktop 138+ may also provide on-device text translation for supported language pairs. Speech recognition is not supported by every browser, and available spoken voices depend on the operating system and browser.
 
 ## Translation service and limits
 
