@@ -120,24 +120,53 @@
 
       <section class="voice-mode-panel" id="voice-mode-panel" hidden aria-label="Voice conversation">
         <div class="voice-panel-heading">
-          <div><span class="eyebrow"><span class="status-dot"></span> LIVE VOICE MODE</span><h2>Talk. Translate. Connect.</h2>
-            <p>Speak in one language, hear the translation, then switch speakers for the reply.</p></div>
-          <span class="roadmap-tag">BETA</span>
+          <div>
+            <span class="eyebrow"><span class="status-dot"></span> LIVE CONVERSATION</span>
+            <h2>Talk naturally. We’ll translate.</h2>
+            <p>A shared conversation space. Speak, listen to the translation, then pass the conversation to the other person.</p>
+          </div>
+          <span class="live-session-badge" id="live-session-badge"><span></span> READY</span>
         </div>
+
         <div class="conversation-direction">
-          <div class="direction-card"><span class="direction-label">CURRENT SPEAKER</span><strong id="conversation-source-label">English</strong></div>
+          <div class="direction-card"><span class="direction-label">YOU’RE SPEAKING</span><strong id="conversation-source-label">English</strong></div>
           <button class="swap-button" id="switch-speaker" type="button" aria-label="Switch speaker" title="Switch speaker">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3 3m-3-3 3-3"/></svg>
           </button>
-          <div class="direction-card target-direction"><span class="direction-label">TRANSLATE INTO</span><strong id="conversation-target-label">Japanese</strong></div>
+          <div class="direction-card target-direction"><span class="direction-label">TRANSLATING TO</span><strong id="conversation-target-label">Japanese</strong></div>
         </div>
-        <div class="conversation-controls">
-          <button class="conversation-start" id="start-conversation" type="button"><span>●</span> Start conversation</button>
-          <button class="conversation-stop" id="stop-conversation" type="button" disabled>Stop</button>
+
+        <div class="conversation-workspace">
+          <div class="conversation-log" id="conversation-log" aria-live="polite">
+            <div class="conversation-welcome">
+              <span class="welcome-icon">✳</span>
+              <strong>Your conversation starts here</strong>
+              <p>Start the session and speak in either language. Lingua will translate and read each turn aloud.</p>
+            </div>
+          </div>
+          <div class="live-caption" id="conversation-live-caption" aria-live="polite">
+            <span class="caption-pulse"></span><span>Waiting for your voice…</span>
+          </div>
         </div>
-        <p class="conversation-status" id="conversation-status" role="status">Start to allow microphone access and begin speaking.</p>
-        <div class="conversation-log" id="conversation-log" aria-live="polite"><p class="conversation-empty">Your conversation will appear here.</p></div>
-        <p class="voice-disclaimer">Voice recognition availability depends on your browser. Your browser may send audio to its speech service for recognition.</p>
+
+        <div class="voice-console">
+          <div class="voice-console-side">
+            <span class="console-label">MICROPHONE</span>
+            <span class="console-device"><span class="mic-status-dot"></span> Browser audio</span>
+          </div>
+          <div class="voice-orb-wrap" id="voice-orb-wrap">
+            <div class="voice-orb-rings"><span></span><span></span><span></span></div>
+            <button class="voice-orb" id="start-conversation" type="button" aria-label="Start voice conversation">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>
+            </button>
+          </div>
+          <div class="voice-console-side console-side-right">
+            <span class="console-label">SESSION</span>
+            <button class="conversation-stop" id="stop-conversation" type="button" disabled>End session</button>
+          </div>
+        </div>
+        <p class="conversation-status" id="conversation-status" role="status">Tap the microphone to start. Your browser will ask for microphone access.</p>
+        <p class="voice-disclaimer">Speech recognition and voice playback are provided by your browser and device. Recognition may use an online service.</p>
       </section>
       <section class="history-section" id="translation-history">
         <div class="history-heading">
