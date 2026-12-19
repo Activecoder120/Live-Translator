@@ -325,45 +325,66 @@ async function detectSourceLanguage() {
     statusMessage.textContent = "Enter a longer sentence for more reliable language detection.";
     return;
   }
+
+  if (!window.isSecureContext) {
+    statusMessage.textContent = "Language detection needs a secure page. Open Lingua through HTTPS or http://localhost.";
+    return;
+  }
+
   if (!("LanguageDetector" in self) || typeof LanguageDetector.create !== "function") {
-    statusMessage.textContent = "Automatic detection is not supported in this browser. Try desktop Chrome 138 or newer.";
+    statusMessage.textContent = "This Chrome installation does not expose the Language Detector API. Update desktop Chrome and check chrome://on-device-internals.";
     return;
   }
 
   detectLanguageButton.disabled = true;
   const originalLabel = detectLanguageButton.textContent;
   detectLanguageButton.textContent = "Detecting…";
-  statusMessage.textContent = "Detecting language on this device…";
+  statusMessage.textContent = "Starting on-device language detection…";
   let detector;
+
   try {
-    const availability = await LanguageDetector.availability();
-    if (availability === "unavailable") {
-      throw new Error("The on-device language model is unavailable on this device.");
-    }
-    detector = await LanguageDetector.create({
+    // Call create immediately during the button's user-activation event.
+    // Awaiting availability() first can consume that activation and make
+    // Chrome reject create() with NotAllowedError.
+    const detectorPromise = LanguageDetector.create({
       monitor(monitor) {
         monitor.addEventListener("downloadprogress", event => {
           statusMessage.textContent = `Downloading language detection model… ${Math.round(event.loaded * 100)}%`;
         });
       }
     });
+
+    detector = await detectorPromise;
+    statusMessage.textContent = "Analyzing your text on this device…";
     const predictions = await detector.detect(text);
     const best = predictions?.[0];
-    const detectedCode = best?.detectedLanguage?.toLowerCase().split("-")[0];
+    const rawCode = best?.detectedLanguage?.toLowerCase();
+    const detectedCode = rawCode?.split("-")[0];
     const confidence = Number(best?.confidence || 0);
     const supportedCodes = new Set([...sourceLanguage.options].map(option => option.value));
+
     if (!detectedCode || !supportedCodes.has(detectedCode) || confidence < 0.5) {
-      throw new Error("I couldn't identify a supported language confidently. Try a longer, clearer sentence.");
+      throw new Error("I couldn't identify a supported language confidently. Try a longer sentence written mostly in one language.");
     }
+
     sourceLanguage.value = detectedCode;
     updateLanguageLabels();
+
     if (sourceLanguage.value === targetLanguage.value) {
       statusMessage.textContent = `Detected ${languageName(detectedCode)} (${Math.round(confidence * 100)}% confidence). Choose a different target language.`;
     } else {
       statusMessage.textContent = `Detected ${languageName(detectedCode)} (${Math.round(confidence * 100)}% confidence). Detection happened on this device.`;
     }
   } catch (error) {
-    statusMessage.textContent = error.message || "Language detection failed. Please try again.";
+    if (error?.name === "NotAllowedError") {
+      statusMessage.textContent = "Chrome blocked model startup because user activation was unavailable. Click Detect language again, directly from the Lingua page.";
+    } else if (error?.name === "NotSupportedError") {
+      statusMessage.textContent = "Chrome cannot run the language model on this device. Check available storage and chrome://on-device-internals.";
+    } else if (error?.name === "QuotaExceededError") {
+      statusMessage.textContent = "This text is too long for the on-device detector. Try a shorter passage.";
+    } else {
+      statusMessage.textContent = error?.message || "Language detection failed. Check chrome://on-device-internals and try again.";
+    }
   } finally {
     detector?.destroy?.();
     detectLanguageButton.disabled = false;
