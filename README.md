@@ -8,9 +8,9 @@ Lingua is a browser-based text and voice translator. It includes typed translati
 - Swap source and target languages.
 - Dictate text into the input field using browser speech recognition.
 - Listen to translations using speech voices available on the device.
-- Use conversation mode: one person speaks, Lingua translates and speaks the result, then the other person switches the speaker direction to reply.
+- Use a focused live conversation workspace with live speech captions, translated chat turns, a microphone status orb, spoken playback, and a speaker-direction switch for two-person conversations.
 - Save up to 30 recent text translations in browser local storage. Restore or delete individual entries, or clear all history.
-- Responsive layout for desktop and mobile.
+- Responsive layout for desktop and mobile, including a dedicated voice-chat style conversation view.
 
 ## Run locally
 
