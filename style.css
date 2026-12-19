@@ -66,6 +66,7 @@ textarea { width: 100%; flex: 1; min-height: 145px; resize: vertical; margin: 17
 textarea::placeholder { color: #606b7d; }
 textarea:focus-visible { outline: none; }
 .translated-text { position: relative; flex: 1; min-height: 145px; margin: 17px 0 10px; color: #778195; font-size: 15px; line-height: 1.7; }
+.translated-text.has-translation { color: var(--text); }
 .placeholder-mark { display: inline-block; margin-left: 7px; color: #9b82ec; }
 .panel-footer { min-height: 25px; color: #697487; font-size: 10px; }
 .text-action { display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; border: 0; background: transparent; color: #aeb6c5; font-size: 10px; cursor: pointer; }
