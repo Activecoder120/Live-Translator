@@ -64,13 +64,19 @@ const maxHistoryItems = 30;
 
 const languageCodes = {
   en: "en", hi: "hi", mr: "mr", ja: "ja", es: "es",
-  fr: "fr", de: "de", ko: "ko", zh: "zh-CN", ar: "ar"
+  fr: "fr", de: "de", ko: "ko", zh: "zh-CN", ar: "ar",
+  bn: "bn", ta: "ta", te: "te", ur: "ur", pt: "pt",
+  it: "it", ru: "ru", tr: "tr", id: "id", vi: "vi",
+  th: "th", pa: "pa"
 };
 
 const speechLocales = {
   en: "en-US", hi: "hi-IN", mr: "mr-IN", ja: "ja-JP",
   es: "es-ES", fr: "fr-FR", de: "de-DE", ko: "ko-KR",
-  zh: "zh-CN", ar: "ar-SA"
+  zh: "zh-CN", ar: "ar-SA", bn: "bn-IN", ta: "ta-IN",
+  te: "te-IN", ur: "ur-PK", pt: "pt-BR", it: "it-IT",
+  ru: "ru-RU", tr: "tr-TR", id: "id-ID", vi: "vi-VN",
+  th: "th-TH", pa: "pa-IN"
 };
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -81,6 +87,8 @@ let conversationProcessing = false;
 let conversationSpeaking = false;
 let conversationTurn = "source";
 let conversationSession = 0;
+let translationInProgress = false;
+let lastTranslationProvider = "MyMemory";
 let currentHistory = loadHistory();
 
 function updateLanguageLabels() {
@@ -98,27 +106,34 @@ function updateConversationLabels() {
 
 function updateInputState() {
   characterCount.textContent = `${sourceText.value.length.toLocaleString()} / 5,000`;
-  translateButton.disabled = sourceText.value.trim().length === 0;
+  translateButton.disabled = sourceText.value.trim().length === 0 || translationInProgress;
 }
 
 function splitIntoChunks(text) {
   const encoder = new TextEncoder();
   const chunks = [];
-  let chunk = "";
-  let chunkBytes = 0;
+  let start = 0;
 
-  for (const character of text) {
-    const characterBytes = encoder.encode(character).length;
-    if (chunkBytes + characterBytes > maxChunkBytes && chunk) {
-      chunks.push(chunk);
-      chunk = "";
-      chunkBytes = 0;
+  while (start < text.length) {
+    let end = start;
+    let bytes = 0;
+    let lastWhitespace = -1;
+
+    while (end < text.length) {
+      const character = String.fromCodePoint(text.codePointAt(end));
+      const characterBytes = encoder.encode(character).length;
+      if (bytes + characterBytes > maxChunkBytes && end > start) break;
+      bytes += characterBytes;
+      if (/\s/u.test(character)) lastWhitespace = end + character.length;
+      end += character.length;
     }
-    chunk += character;
-    chunkBytes += characterBytes;
+
+    if (end < text.length && lastWhitespace > start) end = lastWhitespace;
+    if (end <= start) end = start + String.fromCodePoint(text.codePointAt(start)).length;
+    chunks.push(text.slice(start, end));
+    start = end;
   }
 
-  if (chunk) chunks.push(chunk);
   return chunks;
 }
 
@@ -134,7 +149,19 @@ async function translateChunk(text, source, target) {
     langpair: `${source}|${target}`,
     mt: "1"
   });
-  const response = await fetch(`${translationApi}?${parameters}`);
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+  let response;
+  try {
+    response = await fetch(`${translationApi}?${parameters}`, { signal: controller.signal });
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("The translation service took too long to respond. Please try again.");
+    }
+    throw new Error("Could not connect to the translation service. Check your internet connection.");
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
 
   if (!response.ok) {
     throw new Error("The translation service could not be reached. Check your connection and try again.");
@@ -155,12 +182,57 @@ async function translateChunk(text, source, target) {
   return decodeTranslation(result);
 }
 
+async function translateWithBrowserAI(text, sourceCode, targetCode) {
+  if (!("Translator" in self) || typeof Translator.create !== "function") return null;
+
+  const source = languageCodes[sourceCode];
+  const target = languageCodes[targetCode];
+
+  try {
+    const availability = await Translator.availability({
+      sourceLanguage: source,
+      targetLanguage: target
+    });
+    if (availability === "unavailable") return null;
+
+    const translator = await Translator.create({
+      sourceLanguage: source,
+      targetLanguage: target,
+      monitor(monitor) {
+        monitor.addEventListener("downloadprogress", event => {
+          const percent = Math.round(event.loaded * 100);
+          statusMessage.textContent = `Downloading the on-device translation model… ${percent}%`;
+        });
+      }
+    });
+
+    try {
+      const result = await translator.translate(text);
+      if (typeof result === "string" && result.trim()) {
+        lastTranslationProvider = "On-device AI";
+        return result.trim();
+      }
+      return null;
+    } finally {
+      translator.destroy?.();
+    }
+  } catch (error) {
+    // Unsupported pairs, unavailable model downloads, and browser API errors
+    // fall through to the online provider rather than breaking translation.
+    return null;
+  }
+}
+
 async function translateTextValue(text, sourceCode, targetCode) {
+  const browserResult = await translateWithBrowserAI(text, sourceCode, targetCode);
+  if (browserResult) return browserResult;
+
+  lastTranslationProvider = "MyMemory";
   const chunks = splitIntoChunks(text);
   const results = [];
 
   for (let index = 0; index < chunks.length; index++) {
-    if (index > 0) await new Promise(resolve => setTimeout(resolve, 350));
+    if (index > 0) await new Promise(resolve => setTimeout(resolve, 250));
     results.push(await translateChunk(
       chunks[index],
       languageCodes[sourceCode],
@@ -300,7 +372,8 @@ async function handleTranslation() {
     return;
   }
 
-  translateButton.disabled = true;
+  translationInProgress = true;
+  updateInputState();
   translateButton.querySelector("span").textContent = "Translating...";
   statusMessage.textContent = "Translating your text...";
   copyButton.disabled = true;
@@ -312,12 +385,13 @@ async function handleTranslation() {
     const result = await translateTextValue(input, source, target);
     setTranslationResult(result);
     saveHistory(source, target, input, result);
-    statusMessage.textContent = "Translation complete.";
+    statusMessage.textContent = `Translation complete · ${lastTranslationProvider}.`;
   } catch (error) {
     translatedText.textContent = "Your translation will appear here";
     statusMessage.textContent = error.message || "Something went wrong. Please try again.";
   } finally {
     translateButton.querySelector("span").textContent = "Translate";
+    translationInProgress = false;
     updateInputState();
   }
 }
@@ -338,16 +412,22 @@ function speakText(text, languageCode, onEnd = () => {}) {
   }
 
   window.speechSynthesis.cancel();
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    onEnd();
+  };
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = speechLocales[languageCode];
+  utterance.lang = speechLocales[languageCode] || languageCode;
   utterance.rate = 0.95;
   const voice = getSpeechVoice(languageCode);
   if (voice) utterance.voice = voice;
 
-  utterance.onend = onEnd;
+  utterance.onend = finish;
   utterance.onerror = () => {
     statusMessage.textContent = "The device could not speak this language.";
-    onEnd();
+    finish();
   };
   window.speechSynthesis.speak(utterance);
 }
@@ -384,7 +464,12 @@ function startDictation() {
     statusMessage.textContent = "Speech recognition is not supported here. Try Chrome or Edge on a secure connection.";
     return;
   }
-  if (dictationRecognition) dictationRecognition.abort();
+  if (dictationRecognition) {
+    dictationRecognition.onend = null;
+    dictationRecognition.onerror = null;
+    try { dictationRecognition.abort(); } catch {}
+    dictationRecognition = null;
+  }
 
   const recognition = new SpeechRecognition();
   dictationRecognition = recognition;
@@ -497,6 +582,7 @@ function startConversationRecognition(session) {
     if (event.error === "not-allowed" || event.error === "service-not-allowed") {
       conversationActive = false;
       conversationSession++;
+      setConversationState(null, speechErrorMessage(event.error));
       updateConversationControls();
     }
   };
@@ -513,6 +599,7 @@ function startConversationRecognition(session) {
     conversationStatus.textContent = "Could not start listening. Please try again.";
     conversationActive = false;
     conversationSession++;
+    setConversationState(null, "Could not start listening. Please try again.");
     updateConversationControls();
   }
 }
@@ -589,7 +676,7 @@ function stopConversation() {
   conversationSpeaking = false;
   if (conversationRecognition) {
     conversationRecognition.onend = null;
-    conversationRecognition.stop();
+    try { conversationRecognition.stop(); } catch {}
     conversationRecognition = null;
   }
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
