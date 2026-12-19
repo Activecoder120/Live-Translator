@@ -4,7 +4,9 @@ Lingua is a browser-based text and voice translator. It includes typed translati
 
 ## Features
 
-- Translate between English, Hindi, Marathi, Japanese, Spanish, French, German, Korean, Simplified Chinese, and Arabic (availability depends on the translation service).
+- Translate between 22 languages: English, Hindi, Marathi, Japanese, Spanish, French, German, Korean, Simplified Chinese, Arabic, Bengali, Tamil, Telugu, Urdu, Portuguese, Italian, Russian, Turkish, Indonesian, Vietnamese, Thai, and Punjabi. Actual support depends on the selected translation provider and language pair.
+- Use Chrome's built-in on-device Translator API automatically when the browser supports the requested language pair; otherwise fall back to MyMemory's free online translation API.
+- Keep translation private on supported browsers by using the on-device model without sending translation text to a translation server.
 - Swap source and target languages.
 - Dictate text into the input field using browser speech recognition.
 - Listen to translations using speech voices available on the device.
@@ -16,15 +18,16 @@ Lingua is a browser-based text and voice translator. It includes typed translati
 
 Open `index.html` in a modern browser with an internet connection. Microphone access requires a secure context: use HTTPS or localhost. No build step is required.
 
-Chrome or Edge is recommended for speech recognition. Speech recognition is not supported by every browser, and available spoken voices depend on the operating system and browser.
+Chrome or Edge is recommended for speech recognition. Chrome desktop 138+ may also provide on-device translation for supported language pairs. Speech recognition is not supported by every browser, and available spoken voices depend on the operating system and browser.
 
 ## Translation service and limits
 
-Text translation uses the [MyMemory Translation API](https://mymemory.translated.net/doc/spec.php). Anonymous usage is limited to 5,000 characters per day, and each translation segment is limited to 500 bytes. Lingua splits longer text into smaller segments, but the daily quota still applies. Translation quality and supported language pairs are determined by the service.
+Translation first checks the browser's built-in Translator API. Chrome supports this on desktop from version 138; model availability and supported language pairs are checked at runtime. The model may need to download the first time it is used. If the browser API or requested pair is unavailable, Lingua falls back to [MyMemory](https://mymemory.translated.net/doc/spec.php). MyMemory's anonymous tier is limited to 5,000 characters per day, and each request segment is limited to 500 bytes. The app keeps chunk boundaries on whitespace where possible. Quality and language-pair availability vary by provider.
 
 ## Privacy notes
 
-- Text submitted for translation is sent to MyMemory.
+- When Chrome's built-in Translator API supports the selected pair, text is translated on-device.
+- When the built-in API is unavailable, text is sent to MyMemory over HTTPS. MyMemory's free tier is an external service and has its own usage limits.
 - Browser speech recognition may send audio to a browser or third-party recognition service; the browser determines how recognition is processed.
 - Translation history is stored in this browser's local storage and is not synced to an account. Anyone with access to this browser profile may be able to view it.
 - Do not submit confidential or sensitive information.
