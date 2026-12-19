@@ -548,3 +548,15 @@ html[data-theme="dark"] .coming-soon span { background: #48cba1; }
   .history-item { transition: transform .18s, border-color .18s, background .18s; }
   .history-item:hover { transform: translateY(-1px); }
 }
+
+
+/* History utilities and saved favorites */
+.history-tools { display: flex; align-items: center; justify-content: flex-end; gap: 7px; flex-wrap: wrap; }
+.history-favorite { min-width: 32px; min-height: 36px; padding: 4px; border: 0; border-radius: 7px; background: transparent; color: #b18a36; font-size: 19px; cursor: pointer; }
+.history-favorite:hover { background: var(--accent-soft); }
+.history-favorite[aria-pressed="true"] { color: #d69b25; }
+html[data-theme="dark"] .history-favorite { color: #e5bd63; }
+@media (max-width: 700px) {
+  .history-heading { align-items: flex-start; flex-direction: column; }
+  .history-tools { justify-content: flex-start; }
+}
