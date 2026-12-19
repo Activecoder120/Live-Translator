@@ -22,6 +22,8 @@ const startConversationButton = document.querySelector("#start-conversation");
 const stopConversationButton = document.querySelector("#stop-conversation");
 const conversationStatus = document.querySelector("#conversation-status");
 const conversationLog = document.querySelector("#conversation-log");
+const conversationLiveCaption = document.querySelector("#conversation-live-caption");
+const liveSessionBadge = document.querySelector("#live-session-badge");
 const historyList = document.querySelector("#history-list");
 const clearHistoryButton = document.querySelector("#clear-history");
 
@@ -394,8 +396,18 @@ function startDictation() {
   }
 }
 
+function setConversationState(state, message) {
+  voiceModePanel.classList.remove("is-listening", "is-speaking", "is-translating");
+  if (state) voiceModePanel.classList.add(`is-${state}`);
+  if (liveSessionBadge) {
+    const labels = { listening: "LISTENING", speaking: "SPEAKING", translating: "TRANSLATING" };
+    liveSessionBadge.lastChild.textContent = labels[state] || (conversationActive ? "CONNECTED" : "READY");
+  }
+  if (message) conversationStatus.textContent = message;
+}
+
 function appendConversationEntry(sourceName, targetName, spoken, translated) {
-  const empty = conversationLog.querySelector(".conversation-empty");
+  const empty = conversationLog.querySelector(".conversation-welcome, .conversation-empty");
   if (empty) empty.remove();
 
   const entry = document.createElement("article");
@@ -411,6 +423,7 @@ function appendConversationEntry(sourceName, targetName, spoken, translated) {
   entry.append(meta, original, translation);
   conversationLog.append(entry);
   conversationLog.scrollTop = conversationLog.scrollHeight;
+  if (conversationLiveCaption) conversationLiveCaption.lastChild.textContent = "Translation added to the conversation.";
 }
 
 function startConversationRecognition(session) {
@@ -430,14 +443,24 @@ function startConversationRecognition(session) {
   recognition.interimResults = true;
 
   recognition.onstart = () => {
-    conversationStatus.textContent = `Listening in ${languageName(sourceCode)}. Speak naturally.`;
+    setConversationState("listening", `Listening in ${languageName(sourceCode)}. Speak naturally.`);
+    if (conversationLiveCaption) conversationLiveCaption.lastChild.textContent = `Listening in ${languageName(sourceCode)}…`;
   };
   recognition.onresult = event => {
     let finalText = "";
+    let interimText = "";
     for (let index = event.resultIndex; index < event.results.length; index++) {
-      if (event.results[index].isFinal) finalText += event.results[index][0].transcript;
+      const transcript = event.results[index][0].transcript;
+      if (event.results[index].isFinal) finalText += transcript;
+      else interimText += transcript;
     }
-    if (finalText.trim()) processConversationTurn(finalText.trim(), sourceCode, targetCode, session);
+    if (conversationLiveCaption && interimText.trim()) {
+      conversationLiveCaption.lastChild.textContent = interimText.trim();
+    }
+    if (finalText.trim()) {
+      if (conversationLiveCaption) conversationLiveCaption.lastChild.textContent = "Got it. Translating…";
+      processConversationTurn(finalText.trim(), sourceCode, targetCode, session);
+    }
   };
   recognition.onerror = event => {
     conversationStatus.textContent = speechErrorMessage(event.error);
@@ -467,21 +490,24 @@ function startConversationRecognition(session) {
 async function processConversationTurn(spoken, sourceCode, targetCode, session) {
   if (conversationProcessing || session !== conversationSession) return;
   conversationProcessing = true;
-  conversationStatus.textContent = "Translating what you said...";
+  setConversationState("translating", "Translating what you said…");
+  if (conversationLiveCaption) conversationLiveCaption.lastChild.textContent = "Preparing your translation…";
 
   try {
     const translated = await translateTextValue(spoken, sourceCode, targetCode);
     if (!conversationActive || session !== conversationSession) return;
     appendConversationEntry(languageName(sourceCode), languageName(targetCode), spoken, translated);
     saveHistory(sourceCode, targetCode, spoken, translated);
-    conversationStatus.textContent = `Speaking in ${languageName(targetCode)}. Switch speakers when ready for the reply.`;
     conversationSpeaking = true;
+    setConversationState("speaking", `Speaking in ${languageName(targetCode)}. Switch speakers when the other person is ready.`);
+    if (conversationLiveCaption) conversationLiveCaption.lastChild.textContent = `Playing the ${languageName(targetCode)} translation…`;
     speakText(translated, targetCode, () => {
       if (session !== conversationSession) return;
       conversationSpeaking = false;
       conversationProcessing = false;
       if (conversationActive) {
-        conversationStatus.textContent = "Ready for the next speaker.";
+        setConversationState("listening", "Translation finished. Ready for the next speaker.");
+        if (conversationLiveCaption) conversationLiveCaption.lastChild.textContent = "Listening for the next turn…";
         startConversationRecognition(session);
       }
     });
@@ -495,6 +521,7 @@ async function processConversationTurn(spoken, sourceCode, targetCode, session) 
 
 function updateConversationControls() {
   startConversationButton.disabled = conversationActive;
+  startConversationButton.setAttribute("aria-label", conversationActive ? "Conversation active" : "Start voice conversation");
   stopConversationButton.disabled = !conversationActive;
   switchSpeakerButton.disabled = !conversationActive;
 }
@@ -514,6 +541,12 @@ function startConversation() {
   conversationSpeaking = false;
   conversationTurn = "source";
   conversationLog.replaceChildren();
+  const welcome = document.createElement("div");
+  welcome.className = "conversation-welcome";
+  welcome.innerHTML = "<span class='welcome-icon'>✳</span><strong>You're connected</strong><p>Speak naturally. Your words and their translation will appear here.</p>";
+  conversationLog.append(welcome);
+  if (conversationLiveCaption) conversationLiveCaption.lastChild.textContent = "Connecting to your microphone…";
+  setConversationState("listening", "Starting your conversation…");
   updateConversationLabels();
   updateConversationControls();
   startConversationRecognition(conversationSession);
@@ -530,7 +563,8 @@ function stopConversation() {
     conversationRecognition = null;
   }
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-  conversationStatus.textContent = "Conversation stopped.";
+  setConversationState(null, "Conversation ended. Start again whenever you’re ready.");
+  if (conversationLiveCaption) conversationLiveCaption.lastChild.textContent = "Session ended.";
   updateConversationControls();
 }
 
@@ -546,7 +580,8 @@ function switchConversationSpeaker() {
   conversationSpeaking = false;
   conversationTurn = conversationTurn === "source" ? "target" : "source";
   updateConversationLabels();
-  conversationStatus.textContent = `Switched. Listening in ${conversationTurn === "source" ? languageName(sourceLanguage.value) : languageName(targetLanguage.value)}.`;
+  setConversationState("listening", `Switched. Listening in ${conversationTurn === "source" ? languageName(sourceLanguage.value) : languageName(targetLanguage.value)}.`);
+  if (conversationLiveCaption) conversationLiveCaption.lastChild.textContent = "Speaker changed. Listening…";
 
   if (previousRecognition) {
     previousRecognition.onresult = null;
